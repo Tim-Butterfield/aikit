@@ -10,8 +10,10 @@ help is the authoritative per-command reference.
 
 ## Purpose
 
-- `aikit` is a local, mechanical CLI for AI-assisted work in a Git or Mercurial
-  repository (setup and the script runner also work in a non-repo `.aikit/` folder).
+- `aikit` is a local, mechanical CLI for AI-assisted work in a repository. Setup
+  (`init`, `doctor`) and the script runner work in a Git repository, a Mercurial
+  repository, or a non-repo `.aikit/` folder. The `batch`, `inventory`, `review`, `output`
+  and `scan secrets` commands need a Git repository and the `git` executable.
 - It helps agents and humans create batch anchors, inspect changed files, inventory a
   repository, generate bounded review bundles, and run constrained local scripts.
 - It performs deterministic, repeatable operations on the filesystem and version-control
@@ -63,8 +65,9 @@ A blocked state is a deliberate, named refusal — agents must surface it, not i
 
 The blocked states form a **closed set**, listed in full in
 [`aikit-cli-spec.md` §7.2](aikit-cli-spec.md). Match on it exhaustively and treat an
-unlisted value as a protocol violation rather than something to guess at; a test in the
-source fails the build if the set and the code drift apart.
+unlisted value as a protocol violation rather than something to guess at. The test suite
+compares the spec's table with the states declared in the source, so the two cannot drift
+apart unnoticed.
 
 ### Machine-readable failures
 
@@ -135,8 +138,10 @@ A typical local cycle:
 After commands generate artifacts under `.aikit/outputs/` (anchors, inventories, review
 bundles, run records), use `aikit output list` / `aikit output show` to inspect them and
 `aikit output clean` to prune them. Generated output is local-only and should not be
-committed, and cleanup is **explicit**: `output clean` is dry-run by default and deletes
-only with `--execute` plus a selector — aikit never deletes outputs automatically.
+committed. `output clean` is dry-run by default and deletes only with `--execute` plus a
+selector. The one automatic pruning of output artifacts is run-record retention: `script run` keeps the newest
+`output.retain_runs` run directories (default 100) and reports any it removed as
+`pruned_runs`. Batches, inventories and reviews are never deleted automatically.
 
 ## Command Families
 
@@ -604,8 +609,9 @@ responsible for keeping it within the intended repository-local boundary.
 - Do **not** assume `script run` makes a script safe — it does not.
 - Do **not** assume any remote/push/fetch/pull behavior exists — `aikit` never touches
   remotes.
-- Do **not** assume cleanup is automatic — old anchors, runs, and outputs persist until
-  a human or external tooling removes them.
+- Do **not** assume cleanup is automatic — anchors, inventories and reviews persist until
+  a human or external tooling removes them. Run records are the exception: `script run`
+  keeps the newest `output.retain_runs` of them (default 100) and deletes older ones.
 - Do **not** assume unimplemented modes exist (e.g. precomputed
   `--changed <changed.json>`).
 - Do **not** treat any database or cache state as authoritative — the filesystem and Git

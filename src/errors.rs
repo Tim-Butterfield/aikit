@@ -1,19 +1,18 @@
 //! Shared error and blocked-state types for aikit.
 //!
-//! Batch 1 keeps this intentionally small: a single error enum that distinguishes
-//! deterministic *blocked states* (named, mechanical refusals → exit code 3) from
-//! ordinary failures (exit code 1). Invalid CLI usage (exit code 2) is handled by
-//! `clap` before these types are ever constructed.
+//! A single error enum distinguishes deterministic *blocked states* (named, mechanical
+//! refusals → exit code 3) from ordinary failures (exit code 1). Invalid CLI usage
+//! (exit code 2) is rejected by `clap` before these types are constructed, apart from a
+//! `--cwd` directory that cannot be entered, which `main` checks and also exits 2.
 
 use thiserror::Error;
 
 /// Named blocked states. These are mechanical, deterministic refusals that callers
-/// (human or AI agent) can match on. Batch 1 only needs the subset below; later
-/// batches add more (path-escape, script-not-allowed, dirty-tree, …).
+/// (human or AI agent) can match on.
 pub mod blocked {
     pub const REPO_NOT_FOUND: &str = "blocked_repo_not_found";
-    /// `folder init` was run inside a Git/Mercurial repository, where it refuses to
-    /// create an un-ignored `.aikit/`; use `repo init` or `init` instead.
+    /// `init --require-folder` was run inside a Git/Mercurial repository, where it refuses
+    /// to create an un-ignored `.aikit/`; use `init` or `init --require-repo` instead.
     pub const REPO_PRESENT: &str = "blocked_repo_present";
     /// `--require-clean` was requested for a non-repo aikit root, where there is no
     /// VCS working tree to compare against.
@@ -227,6 +226,56 @@ mod tests {
             declared.len(),
             blocked::ALL.len(),
             "blocked::ALL has entries that are not declared constants"
+        );
+    }
+
+    #[test]
+    fn spec_table_lists_exactly_the_blocked_set() {
+        // The spec's §7.2 table is the published list callers match on. Comparing it with
+        // `ALL` (which the test above ties to the constants) keeps doc and code in step.
+        let spec = include_str!("../docs/aikit-cli-spec.md");
+        let section = spec
+            .split("\n### 7.2 ")
+            .nth(1)
+            .expect("spec has a §7.2 heading");
+        let section = section.split("\n### ").next().unwrap_or(section);
+        // The table runs from its header row to the next blank line. The header and
+        // separator must match exactly, and every row after them must read
+        // "| `blocked_…` | … |", so a malformed, misspelled or pipe-less row fails the test
+        // rather than being skipped. The table ends the section, so nothing can follow it
+        // there unchecked.
+        let mut lines = section
+            .lines()
+            .map(str::trim)
+            .skip_while(|l| !l.starts_with('|'));
+        assert_eq!(
+            lines.next(),
+            Some("| State | Raised when |"),
+            "§7.2 table header"
+        );
+        assert_eq!(lines.next(), Some("| --- | --- |"), "§7.2 table separator");
+        let mut documented: Vec<&str> = lines
+            .by_ref()
+            .take_while(|l| !l.is_empty())
+            .map(|row| {
+                row.strip_prefix("| `")
+                    .and_then(|r| r.split_once("` | "))
+                    .map(|(state, _)| state)
+                    .filter(|s| s.starts_with("blocked_") && !s.contains(['`', '|', ' ']))
+                    .filter(|_| row.ends_with(" |") && row.matches('|').count() == 3)
+                    .unwrap_or_else(|| panic!("§7.2 row is not \"| `blocked_…` | … |\": {row}"))
+            })
+            .collect();
+        assert!(
+            lines.all(str::is_empty),
+            "§7.2 has content after the blocked-state table"
+        );
+        let mut published: Vec<&str> = blocked::ALL.to_vec();
+        documented.sort_unstable();
+        published.sort_unstable();
+        assert_eq!(
+            documented, published,
+            "docs/aikit-cli-spec.md §7.2 and blocked::ALL list different states"
         );
     }
 

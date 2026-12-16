@@ -1,9 +1,8 @@
 //! Repo-root detection and small Git helpers.
 //!
 //! Git is the source of truth for the repository root and working-tree state.
-//! Batch 1 shells out to the `git` CLI rather than linking a Git library — that
-//! keeps the dependency surface minimal and matches how the architect's workflows
-//! already observe repo state.
+//! aikit shells out to the `git` CLI rather than linking a Git library, which keeps the
+//! dependency surface minimal.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -206,12 +205,12 @@ pub fn vcs_head(root: &Path, vcs: Vcs) -> String {
 }
 
 /// `git status --porcelain=v1` output (working-tree state vs HEAD), trailing
-/// newline trimmed but internal lines preserved verbatim. Used for the anchor
-/// snapshot recorded by `batch start`.
+/// newline trimmed but internal lines preserved verbatim. Used through
+/// [`is_tracked_tree_dirty`] by `env snapshot` and `batch diff`.
 pub fn git_status_porcelain(root: &Path) -> String {
     // `--no-optional-locks` keeps this probe strictly read-only: a plain `git status`
     // may refresh and rewrite `.git/index` (a stat-cache optimization), which would
-    // violate the read-only guarantee of callers like `env snapshot` / `repo doctor`.
+    // violate the read-only guarantee of `env snapshot` and `batch diff`.
     run_git_raw(root, &["--no-optional-locks", "status", "--porcelain=v1"]).unwrap_or_default()
 }
 
@@ -359,7 +358,7 @@ fn absolute_git_dir(root: &Path) -> Option<PathBuf> {
 }
 
 /// Whether `rev` resolves to a commit object present in the local repository. Used by
-/// `diff anchor` to verify the anchor's recorded base head still exists locally.
+/// `batch diff` to verify the anchor's recorded base head still exists locally.
 pub fn commit_exists(root: &Path, rev: &str) -> bool {
     if rev.is_empty() {
         return false;
@@ -579,7 +578,7 @@ fn ensure_aikit_ignored_hg(
 /// The Mercurial ignore source covering `.aikit/`, or `None` when it is not ignored.
 /// Filesystem-only (no `hg` binary): it recognizes aikit's own local config
 /// (`.hg/hgignore.aikit` registered in `.hg/hgrc`) and a tracked `.hgignore`, mirroring
-/// how `repo init` decides coverage. It does not see ignore rules contributed by
+/// how `init` decides coverage. It does not see ignore rules contributed by
 /// user/global hgrc files (which `hg debugignore` would) — an accepted edge case in
 /// exchange for working without `hg` installed.
 fn hg_aikit_ignore_source(root: &Path) -> Option<String> {
@@ -596,7 +595,7 @@ fn hg_aikit_ignore_source(root: &Path) -> Option<String> {
 }
 
 /// Best-effort detection of whether a tracked repo-root `.hgignore` already ignores the
-/// whole `.aikit/` directory, so `repo init` does not add redundant local config.
+/// whole `.aikit/` directory, so `init` does not add redundant local config.
 /// Conservative: it recognizes the common rooted forms across glob/regexp syntaxes and
 /// returns `false` when unsure (in which case local coverage is added — harmless).
 fn hgignore_covers_aikit(root: &Path) -> bool {
@@ -648,8 +647,8 @@ fn hg_line_covers_aikit(line: &str) -> bool {
 /// `ignore.aikit = .hg/hgignore.aikit` (value-matched, whitespace-tolerant) **under the
 /// `[ui]` section**, which is the only place Mercurial honors `ignore.<name>` keys.
 /// Section-scoping matters: a matching key under any other section (or our exact value
-/// pointed at a different file) must NOT be reported as coverage, so `repo init` still
-/// inserts the real `[ui]` registration and `repo doctor` does not over-report.
+/// pointed at a different file) must NOT be reported as coverage, so `init` still
+/// inserts the real `[ui]` registration and `doctor` does not over-report.
 ///
 /// Mercurial honors the **last** value of a repeated key within (merged) `[ui]` sections,
 /// so this evaluates the *effective* (last-wins) `ignore.aikit` value across all `[ui]`
@@ -751,7 +750,8 @@ pub fn init(args: InitArgs) -> Result<(), AikitError> {
     do_init(kind, args.json)
 }
 
-/// Shared implementation behind `init` / `repo init` / `folder init`. Repo detection is
+/// Shared implementation behind `init` / `init --require-repo` / `init --require-folder`.
+/// Repo detection is
 /// pure filesystem walk-up (no `git`/`hg` subprocess); the VCS, when present, only
 /// drives the ignore step.
 fn do_init(kind: InitKind, json: bool) -> Result<(), AikitError> {
@@ -879,7 +879,7 @@ fn do_init(kind: InitKind, json: bool) -> Result<(), AikitError> {
 ///
 /// Note this axis is strict-vs-adaptive, **not** repo-vs-folder as with [`InitKind`].
 /// Init splits three ways because it *mutates*: the mutation differs per variant and
-/// `folder init` must refuse inside a repo. Doctor writes nothing, so there is no mutation
+/// `init --require-folder` must refuse inside a repo. Doctor writes nothing, so there is no mutation
 /// to vary and nothing to refuse — a `folder doctor` would have no distinct body and no
 /// safety rationale.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -911,7 +911,7 @@ pub fn doctor(args: RepoDoctorArgs) -> Result<(), AikitError> {
     do_doctor(kind, args)
 }
 
-/// Shared implementation behind `doctor` / `repo doctor`. `kind` governs root resolution
+/// Shared implementation behind `doctor` / `doctor --require-root`. `kind` governs root resolution
 /// only; everything after it is identical, which is what keeps the two reports the same
 /// record rather than two shapes a caller must distinguish.
 fn do_doctor(kind: DoctorKind, args: RepoDoctorArgs) -> Result<(), AikitError> {

@@ -91,7 +91,7 @@ pub fn start(args: StartArgs) -> Result<(), AikitError> {
     let file_path = batches.join(format!("{anchor_id}.json"));
     let body = serde_json::to_string_pretty(&anchor)
         .map_err(|e| AikitError::other(format!("failed to serialize anchor: {e}")))?;
-    // Atomic: an anchor is read back later by `batch changed` and `diff anchor`, and a
+    // Atomic: an anchor is read back later by `batch changed` and `batch diff`, and a
     // half-written one would fail as `blocked_invalid_anchor` — a message that blames the
     // anchor rather than the interrupted write that produced it.
     crate::formats::write_with_newline(&file_path, &body).map_err(|e| {

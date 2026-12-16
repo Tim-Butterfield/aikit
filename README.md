@@ -156,7 +156,8 @@ On failure under `--json`, the document is `kind: aikit.error`:
 [the CLI spec](docs/aikit-cli-spec.md)), or is `null` for an ordinary failure — so a caller
 can tell "change something and retry" from "the environment failed" without reading the
 message. The set is closed deliberately: match on it exhaustively and treat anything else as
-a protocol violation. A test fails the build if the documented set and the code drift apart.
+a protocol violation. The test suite compares the spec's table with the states declared in
+the source, so the documented set and the code cannot drift apart unnoticed.
 
 Two commands report their own record rather than an error document, because there the record
 *is* the answer and the non-zero exit is only a gate: `scan secrets` when `--fail-on` trips,
@@ -167,8 +168,10 @@ record. Without `--json`, a failure writes nothing to stdout.
 
 See [Install](#install) above to put the `aikit` binary on your PATH.
 
-Run inside a Git repository. Mark an anchor before a unit of work, then list what
-changed since:
+Run inside a Git repository (the batch, inventory and review commands are Git-only). Mark an
+anchor before a unit of work, then list what changed since. For a complete run on a small
+repository, with the real output of each step, see
+[the end-to-end example](docs/end-to-end-example.md).
 
 ```sh
 # Create a batch anchor (writes JSON under the default output directory).
@@ -208,9 +211,16 @@ aikit init          # prepare local .aikit/temp/ and (in a repo) ignore coverage
 aikit doctor        # confirm it is now ready
 ```
 
-`aikit` works in **Git** repositories, **Mercurial** repositories, and **non-repo
-folders**. Repository detection is filesystem-based (it looks for an enclosing
-`.git`/`.hg`) and does **not** require the `git`/`hg` CLI to be installed.
+Setup (`init`, `doctor`) and the script runner work in **Git** repositories, **Mercurial**
+repositories, and **non-repo folders**, and find their root on the filesystem rather than
+through a VCS CLI. `init` looks for an enclosing `.git` (file or directory) or `.hg` and
+otherwise sets up the current directory; `doctor` and the script runner also accept an
+enclosing `.aikit/` directory as the root. Git setup runs `git` to check and add ignore
+coverage; Mercurial setup and root detection need no VCS CLI. The `batch`, `inventory`,
+`review`, `output` and `scan secrets` commands are
+Git-only: they find the root with `git rev-parse`, so they need a Git repository and the
+`git` executable. `env snapshot` uses the same lookup but still reports non-repo facts
+outside a Git repository.
 
 - `aikit init` is the adaptive one-step setup: it creates `.aikit/` and `.aikit/temp/`,
   and **inside a repository** it also ensures `.aikit/` is locally ignored. Use
@@ -797,3 +807,21 @@ This direct-binary form is for working on `aikit` itself, not for normal downstr
 - [`docs/aikit-cli-spec.md`](docs/aikit-cli-spec.md) — CLI behavior and command reference.
 - [`docs/agent-usage.md`](docs/agent-usage.md) — agent-agnostic usage guidance.
 - [`docs/agent-integration-examples.md`](docs/agent-integration-examples.md) — example wrapper patterns for external integrations.
+- [`docs/end-to-end-example.md`](docs/end-to-end-example.md) — one full run on a small
+  repository with real output: anchor, change discovery, inventory, review bundle, a
+  governed validation script, a refusal and its recovery, and the same validation over MCP.
+
+## Related projects
+
+These are separate repositories. aikit depends on none of them, and none is required to use
+it.
+
+- [aimesh](https://github.com/Tim-Butterfield/aimesh) — governed orchestration across
+  several AI models and providers, for review and exploration. It is where model calls
+  live; aikit makes none.
+- [cross-ai-review](https://github.com/Tim-Butterfield/cross-ai-review) — slash commands
+  for a review cycle in which reviewers from different vendors check an artifact read-only
+  and the host decides and applies the findings.
+- [outpost](https://github.com/Tim-Butterfield/outpost) — a file-based bridge that lets an
+  AI agent run work on a host where it cannot run natively. aikit's own Windows ARM64
+  testing runs through it.

@@ -924,8 +924,8 @@ tracked working-tree/index changes. Untracked file CONTENTS are not part of a Gi
 are not included — use `batch changed --anchor <anchor>` for a timestamp-based file list. \
 This is inspection only: it creates no review bundle or output artifact and never touches \
 remotes.\n\n\
-This lives under `batch` because it operates on a batch anchor. It was previously the \
-top-level `aikit diff anchor`, which implied a general diff facility aikit does not have.",
+This lives under `batch` because it operates on a batch anchor; aikit has no general diff \
+facility.",
         after_help = "Examples:\n  \
 aikit batch diff <anchor-id>\n  \
 aikit batch diff <anchor-id> --patch --json"
@@ -961,7 +961,7 @@ folder (default .aikit/outputs/batches/). Read-only: creates and deletes nothing
 Invalid files in the folder are reported as skipped rather than guessed. Anchors are \
 sorted deterministically by anchor id.\n\n\
 This command does NOT auto-select a \"latest\" anchor for work — anchor-consuming \
-commands (`batch changed`, `review generate --anchor`, `diff anchor`) always require an \
+commands (`batch changed`, `review generate --anchor`, `batch diff`) always require an \
 explicit anchor. Supports `--root <path>` (a known output root) and `--json`.",
         after_help = "Examples:\n  \
 aikit batch list\n  \

@@ -99,7 +99,8 @@ Run `aikit <command> --help` for the full contract of any of these.
   only. Idempotent. `--require-repo` demands a repository; `--require-folder` demands a
   non-repo directory.
 
-**Change tracking**
+**Change tracking** (these, `inventory repo`, `review generate`, `scan secrets` and the
+`output` commands need a Git repository and the `git` executable)
 - `aikit batch start` — create an anchor recording the current state.
 - `aikit batch changed --anchor <anchor.json>` — report what changed since an anchor.
 - `aikit batch list` / `aikit batch show` — inspect existing anchors.
@@ -117,7 +118,8 @@ Run `aikit <command> --help` for the full contract of any of these.
 - `aikit script check` — validate a script without running it.
 - `aikit script run <path>` — run a repo-local script under mechanical safety controls, with
   a run record written under `.aikit/outputs/runs/<id>/`. Use this when you want an audit
-  trail; use the MCP `run` tool when you want no local footprint.
+  trail; use the MCP `run` tool when you want nothing written into the repository and no
+  run record (its temporary script lives briefly under the system temp location).
 
 **Artifacts**
 - `aikit output list` / `show` / `clean` — manage local aikit output artifacts.

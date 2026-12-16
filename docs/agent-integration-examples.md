@@ -46,6 +46,9 @@ The example patterns below are grounded in the project's authoritative reference
   exit-code convention, blocked-state names, and per-command constraints.
 - The installed `aikit --help` surface (root command plus every subcommand),
   which is the authoritative per-command reference.
+- [`docs/end-to-end-example.md`](end-to-end-example.md) — the real output of each command a
+  wrapper calls, from one complete run, including a blocked state with its recovery, an
+  ordinary failure, and the same validation through `aikit script run` and MCP `run`.
 
 The recommended high-value core to wrap is `doctor --require-root`, `batch start`,
 `batch changed`, `review generate`, `scan secrets`, and `script check` (as a

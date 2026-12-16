@@ -1,9 +1,12 @@
-//! Integration tests for the `aikit repo` command family (`repo init` / `repo doctor`).
+//! Integration tests for repository setup (`aikit init` and its `--require-*` flags) and
+//! readiness (`aikit doctor`).
 //!
-//! `repo init` prepares local `.aikit/temp/` and local ignore coverage (via
-//! `.git/info/exclude`, never `.gitignore`); `repo doctor` reports readiness read-only.
-//! Each test builds a throwaway Git repo (with no `.gitignore`, so `.aikit/` is not
-//! ignored until `repo init` adds local coverage) and runs the compiled binary inside.
+//! `init` prepares local `.aikit/temp/` and local ignore coverage (via
+//! `.git/info/exclude`, never `.gitignore`); `doctor` reports readiness read-only.
+//! Most tests build a throwaway Git repo (with no `.gitignore`, so `.aikit/` is not
+//! ignored until `init` adds local coverage) and run the compiled binary inside; the
+//! Mercurial tests use a `.hg/` marker directory instead, a few use a directory with no
+//! repository, and the help tests need no fixture.
 
 use std::fs;
 use std::path::Path;
@@ -67,7 +70,7 @@ fn read_info_exclude(repo: &Path) -> String {
 /// Build a throwaway Mercurial repo by creating the `.hg/` marker directory. aikit
 /// detects Mercurial by walking up for `.hg/` (no `hg` binary required), so these
 /// tests run even where Mercurial is not installed. The dir is not a Git repo, so
-/// `repo init` falls through to the Mercurial branch.
+/// `init` falls through to the Mercurial branch.
 fn init_hg_repo() -> TempDir {
     let dir = TempDir::new().expect("tempdir");
     fs::create_dir_all(dir.path().join(".hg")).expect("create .hg");
@@ -136,7 +139,7 @@ fn init_help_describes_setup() {
         ".git/info/exclude",
         ".gitignore",
         "Idempotent",
-        // The assertion flags that replaced the removed subcommands.
+        // The assertion flags that require repository or non-repository mode.
         "--require-repo",
         "--require-folder",
     ] {
@@ -155,7 +158,7 @@ fn doctor_help_says_read_only() {
         "non-repo",
         ".hgignore",
         "Mercurial",
-        // The assertion flag that replaced `repo doctor`.
+        // The assertion flag that makes a missing root an error.
         "--require-root",
     ] {
         assert!(help.contains(needle), "doctor --help missing {needle:?}");
@@ -186,7 +189,7 @@ fn doctor_help_describes_runner_availability() {
     }
 }
 
-// ---- repo init ----
+// ---- init --require-repo ----
 
 #[test]
 fn init_fails_outside_git_repo() {
@@ -208,16 +211,13 @@ fn init_creates_aikit_and_temp_only() {
     assert!(p.join(".aikit/temp").is_dir(), ".aikit/temp/ created");
     assert!(
         !p.join(".aikit/outputs").exists(),
-        "repo init must not create .aikit/outputs/"
+        "init must not create .aikit/outputs/"
     );
     assert!(
         !p.join(".scratch").exists(),
-        "repo init must not create .scratch/"
+        "init must not create .scratch/"
     );
-    assert!(
-        !p.join(".claude").exists(),
-        "repo init must not create .claude/"
-    );
+    assert!(!p.join(".claude").exists(), "init must not create .claude/");
 }
 
 #[test]
@@ -235,7 +235,7 @@ fn init_adds_info_exclude_and_not_gitignore() {
     );
     assert!(
         !p.join(".gitignore").exists(),
-        "repo init must not create or modify .gitignore"
+        "init must not create or modify .gitignore"
     );
 }
 
@@ -304,7 +304,7 @@ fn init_adds_full_coverage_when_only_a_child_is_ignored() {
     );
 }
 
-// ---- repo init (Mercurial) ----
+// ---- init --require-repo (Mercurial) ----
 
 #[test]
 fn init_hg_writes_local_ignore_and_hgrc() {
@@ -731,7 +731,7 @@ fn doctor_is_read_only() {
         .success();
     assert!(!p.join(".aikit").exists(), "doctor must not create .aikit/");
     // `git init` creates a default `.git/info/exclude`; doctor must not add ignore
-    // coverage to it (i.e. it must not write the `/.aikit/` entry that only `repo init`
+    // coverage to it (i.e. it must not write the `/.aikit/` entry that only `init`
     // adds).
     assert!(
         !read_info_exclude(p).contains("/.aikit/"),

@@ -265,15 +265,16 @@ manifest also records the generating `aikit_version`.
 
 ### 5.6 `aikit init` / `aikit init --require-repo` / `aikit init --require-folder` / `aikit doctor` / `aikit doctor --require-root`
 
-The `repo` command family uses the same noun-family / action grammar as the rest of the
-CLI. Setup additionally provides the top-level `aikit init` and the `aikit init --require-folder`
-verb. **Repository/root detection here is filesystem-based** (no `git`/`hg` subprocess),
+Setup is the top-level `aikit init`, with `--require-repo` and `--require-folder` to turn
+its adaptive behaviour into an assertion, and readiness is the top-level `aikit doctor`.
+**Repository/root detection here is filesystem-based** (no `git`/`hg` subprocess),
 but the marker set differs by command: `init` / `init --require-repo` / `init --require-folder` walk up for
 an enclosing `.git` (file or directory) or `.hg` marker only — a non-repo `init` /
-`init --require-folder` targets the current directory — while `doctor --require-root` additionally treats a
-non-repo `.aikit/` folder as a root (walking `.git` / `.hg` / `.aikit`). Detection works
-in Git repos, Mercurial repos, and (for `doctor --require-root`) non-repo `.aikit/` folders even on
-hosts without either CLI installed. The *ignore-coverage* step differs by VCS: the
+`init --require-folder` targets the current directory — while `doctor` and
+`doctor --require-root` additionally treat a non-repo `.aikit/` folder as a root (walking
+`.git` / `.hg` / `.aikit`); the two `doctor` forms differ only when no marker is found.
+Detection works in Git repos, Mercurial repos, and (for `doctor`) non-repo `.aikit/`
+folders even on hosts without either CLI installed. The *ignore-coverage* step differs by VCS: the
 Mercurial path is also CLI-free (it writes `.hg/hgignore.aikit` and `.hg/hgrc` directly),
 whereas the Git path still uses the `git` CLI (`git check-ignore` to detect existing
 coverage and `git rev-parse --absolute-git-dir` to resolve the git dir for
@@ -395,9 +396,9 @@ arbitrary files elsewhere are not treated as aikit output artifacts.
 
 These are mechanical inspection/diff commands: they do not auto-select a "latest" anchor,
 advance workflow state, perform semantic review, create review bundles, or touch remotes.
-All three belong to the `batch` family, because all three operate on a batch anchor.
-`batch diff` was previously the top-level `aikit diff anchor`; a `diff` namespace holding a
-single anchor-scoped subcommand advertised a general diff facility aikit does not provide.
+All three belong to the `batch` family, because all three operate on a batch anchor. There
+is no top-level `diff` namespace: aikit offers no general diff facility, only the
+anchor-scoped `batch diff`.
 
 **`aikit batch list` — behavior:**
 - detect the repo root (block `blocked_repo_not_found` outside a repository);
@@ -672,8 +673,9 @@ by default; both prefer stdout plus `--json`.
 Blocked states are explicit, named, mechanical conditions. This is the **complete** set: a
 caller may match on it exhaustively and treat an unlisted value as a protocol violation
 rather than a state to guess at. Adding one is a schema change. The list is mirrored by
-`errors::blocked::ALL` in the source, and a test fails the build if a declared constant is
-missing from it, so this table cannot silently fall behind.
+`errors::blocked::ALL` in the source. The test suite checks that every declared constant is
+in `ALL` and that this table lists exactly the states in `ALL`, so the table cannot silently
+fall behind the code.
 
 | State | Raised when |
 | --- | --- |

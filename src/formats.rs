@@ -446,15 +446,15 @@ pub struct ScriptCheck {
     pub detail: Option<String>,
 }
 
-/// A repo-relative path and whether it currently exists. Used by `repo doctor` for
-/// allowed script locations and interpreter availability.
+/// A path and whether it currently exists. Used by `doctor` for the allowed script
+/// locations (repo-relative) and the shell interpreters (absolute).
 #[derive(Debug, Serialize)]
 pub struct PathStatus {
     pub path: String,
     pub exists: bool,
 }
 
-/// Availability of a supported script runner for `repo doctor`. `applicable` is whether
+/// Availability of a supported script runner for `doctor`. `applicable` is whether
 /// the runner can apply to the current OS (e.g. `cmd`/`powershell` are Windows-only);
 /// `available` is whether its program was found on this system.
 #[derive(Debug, Serialize)]
@@ -630,7 +630,7 @@ pub struct BatchShow {
     pub blocked_state: Option<String>,
 }
 
-/// One file in a `diff anchor` report (from `git diff --name-status`).
+/// One file in a `batch diff` report (from `git diff --name-status`).
 #[derive(Debug, Serialize)]
 pub struct DiffFile {
     pub path: String,
@@ -794,7 +794,7 @@ pub struct ScanSecrets {
     pub blocked_state: Option<String>,
 }
 
-/// The report written by `aikit init --require-repo`. `repo init` only blocks on
+/// The report written by `aikit init --require-repo`. It only blocks on
 /// `blocked_repo_not_found` (handled as an error), so `blocked_state` is `null` here.
 #[derive(Debug, Serialize)]
 pub struct RepoInit {
@@ -822,7 +822,7 @@ pub struct RepoInit {
     pub blocked_state: Option<String>,
 }
 
-/// The read-only readiness report written by `aikit doctor --require-root`. `repo doctor` only
+/// The read-only readiness report written by `aikit doctor --require-root`. It only
 /// blocks on `blocked_repo_not_found`, so `blocked_state` is `null` here.
 #[derive(Debug, Serialize)]
 pub struct RepoDoctor {

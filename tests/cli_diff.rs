@@ -88,9 +88,9 @@ fn diff_json(repo: &Path, args: &[&str]) -> Value {
 
 #[test]
 fn batch_help_lists_diff_and_the_top_level_diff_group_is_gone() {
-    // `diff` was a top-level namespace holding one subcommand that operated on a batch
-    // anchor, which promised a general diff facility aikit does not have. It now lives where
-    // its subject does. A group that still parsed would be a second way to say the same thing.
+    // `batch diff` lives with its subject, the batch anchor. A top-level `diff` group that
+    // parsed would be a second way to say the same thing, and would suggest a general diff
+    // facility aikit does not have.
     AssertCommand::new(cargo_bin("aikit"))
         .args(["batch", "--help"])
         .assert()
@@ -221,7 +221,7 @@ fn diff_anchor_reports_committed_changes() {
     let readme = files.iter().find(|f| f["path"] == "README.md").unwrap();
     assert_eq!(readme["status"], "modified");
     assert!(json["counts"]["total"].as_u64().unwrap() >= 1);
-    // diff anchor creates no review bundle / output dir.
+    // batch diff creates no review bundle / output dir.
     assert!(!repo.path().join(".aikit/outputs/reviews").exists());
     assert!(!repo.path().join(".aikit/outputs/runs").exists());
 }

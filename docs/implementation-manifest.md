@@ -19,7 +19,7 @@
 - Batch 5 is complete and committed (governed script runner).
 - Batch 6 is complete and committed (local integration/polish).
 - All six initial implementation batches are complete; no further batches are planned.
-- Multi-VCS support (Mercurial) + adaptive `init`/`folder init` is complete and committed —
+- Multi-VCS support (Mercurial) + adaptive `init` is complete and committed —
   see "Post-Initial Enhancement — Multi-VCS Support (Mercurial) + Adaptive Init" below.
 - Every post-initial enhancement recorded below is implemented, tested on macOS and Windows
   ARM64, and reviewed. Nothing is pending implementation.
@@ -1844,3 +1844,40 @@ rule set. Specified in `docs/aikit-cli-spec.md` §5.9.
 | `docs/agent-integration-examples.md` | modified | basis command; blocked-state condition; safety boundary |
 | `README.md` | modified | Secret scan section rewritten with severity table and scanner pointers |
 
+## Documentation: accuracy corrections and an end-to-end example
+
+- **The blocked-state table is checked against the code.** `spec_table_lists_exactly_the_blocked_set`
+  parses `docs/aikit-cli-spec.md` §7.2 and requires it to list exactly the states in
+  `errors::blocked::ALL`, in the table's fixed row shape; `every_blocked_constant_is_registered_in_all`
+  ties `ALL` to the declared constants.
+- **Git-only commands are named.** `batch`, `inventory`, `review`, `output` and
+  `scan secrets` find the root with `git rev-parse` and need a Git repository and the `git`
+  executable. Setup and the script runner find the root on the filesystem and work with Git,
+  Mercurial or a non-repo `.aikit/` folder; Git setup runs `git` for ignore coverage.
+- **Run-record retention is the one automatic pruning of output artifacts**, as the agent
+  guide states.
+- **MCP `run` writes nothing into the repository and keeps no run record**; its temporary
+  script lives briefly under the system temp location, as `AGENTS.md` states.
+- **`docs/end-to-end-example.md`** is captured from a real run on a fresh repository. The
+  repository's absolute path is shown as `/work/demo`, the MCP messages are laid out over
+  several lines, and two long outputs are shortened where the text marks them.
+- **Command names in help text and comments match the CLI**, including `batch diff`.
+
+### Documentation expected committed files
+
+| Path | Classification | Purpose |
+|---|---|---|
+| `src/errors.rs` | modified | `spec_table_lists_exactly_the_blocked_set` test; module and constant comments use current command names |
+| `src/cli.rs` | modified | `batch list` and `batch diff` help name `batch diff` and describe current state only |
+| `src/batch.rs` | modified | comment names `batch diff` |
+| `src/formats.rs` | modified | comments use current command names |
+| `src/repo.rs` | modified | comments use current command names |
+| `tests/cli_repo.rs` | modified | comments and assertion messages use current command names |
+| `tests/cli_diff.rs` | modified | comments name `batch diff` and describe current state only |
+| `README.md` | modified | Git-only commands named; blocked-state test claim; end-to-end example link; Related projects |
+| `AGENTS.md` | modified | Git-only commands named; MCP `run` footprint stated precisely |
+| `docs/agent-usage.md` | modified | Git-only commands named; blocked-state test claim; run-record pruning |
+| `docs/aikit-cli-spec.md` | modified | §5.6 command names and `doctor` root detection; §5.8 current-state wording; §7.2 test description |
+| `docs/agent-integration-examples.md` | modified | link to the end-to-end example |
+| `docs/end-to-end-example.md` | new | captured end-to-end run: workflow, refusal and recovery, ordinary failure, CLI and MCP |
+| `docs/implementation-manifest.md` | modified | this section; Status line command name |
