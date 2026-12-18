@@ -1881,3 +1881,25 @@ rule set. Specified in `docs/aikit-cli-spec.md` §5.9.
 | `docs/agent-integration-examples.md` | modified | link to the end-to-end example |
 | `docs/end-to-end-example.md` | new | captured end-to-end run: workflow, refusal and recovery, ordinary failure, CLI and MCP |
 | `docs/implementation-manifest.md` | modified | this section; Status line command name |
+
+## Documentation: case study
+
+- **`docs/case-study.md`** explains the problem the script runner solves (per-shape command
+  approval), a representative setup (instruction rule, `PreToolUse` hook, prefix allow
+  rules), before-and-after examples, usage figures from a stated observation window, an
+  unrestricted baseline, costs and limits, and the CLI and MCP contracts in brief. Every
+  behavioral claim matches the code: the CLI runner has no timeout, the MCP `run` tool
+  always has one, run records are pruned to `output.retain_runs`, an executed script's exit
+  code (including 3) is passed through, and parser-level usage errors usually emit no JSON.
+- **The figures are sanitized.** They name no private repositories, people, paths or
+  credentials, and quote no transcript or prompt text.
+- **The README** gains a short "Why" section linking to the case study, and a Documentation
+  entry.
+
+### Case study expected committed files
+
+| Path | Classification | Purpose |
+|---|---|---|
+| `docs/case-study.md` | new | the case study |
+| `README.md` | modified | "Why" section; Documentation entry |
+| `docs/implementation-manifest.md` | modified | this section |

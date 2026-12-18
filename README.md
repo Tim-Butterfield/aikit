@@ -8,6 +8,23 @@ bundle, inventorying a repo, and running local scripts under explicit policy. It
 calls **no AI providers**, performs no network operations as part of its core
 behavior, and makes no autonomous decisions.
 
+## Why
+
+In its default mode, a coding agent can ask before a shell command that no allow rule
+covers, unless it treats the command as built-in read-only. Allow rules match command
+prefixes, so a variation outside the prefixes you granted, such as an added pipe, a `cd`
+prefix or `git -C <path>`, can need a new approval. Broad grants like `Bash(*)` remove the
+prompts by removing the consent.
+
+`aikit script run` gives a command set one stable shape: the agent writes the commands to
+an ignored `.aikit/temp/` script and runs it as one call, which is one approval and one
+run record. Paired with an instruction-file rule and a hook that refuses chained shell
+calls and `git -C`, agents use it routinely. Over four weeks of real use, about 95% of
+14,613 aikit calls came outside the 4 tool calls that follow a hook refusal.
+
+[The case study](docs/case-study.md) has the setup (rule, hook and permissions), before
+and after examples, the full numbers, and the costs and limits.
+
 ## Install
 
 A Rust toolchain (via [`rustup`](https://rustup.rs)) is the only prerequisite, **Rust 1.88
@@ -810,6 +827,9 @@ This direct-binary form is for working on `aikit` itself, not for normal downstr
 - [`docs/end-to-end-example.md`](docs/end-to-end-example.md) — one full run on a small
   repository with real output: anchor, change discovery, inventory, review bundle, a
   governed validation script, a refusal and its recovery, and the same validation over MCP.
+- [`docs/case-study.md`](docs/case-study.md) — why the script runner exists: the
+  permission problem, a rule-and-hook setup that makes agents use it, and four weeks of
+  usage figures with costs and limits.
 
 ## Related projects
 
